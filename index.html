@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Fraction Visualiser – Teacher (Improper‑friendly)</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; background:#eef4f9; padding:20px; text-align:center; }
+    
+    /* Clearer Fraction Labeling layout */
+    .fraction-input-container {
+      display: inline-flex;
+      align-items: center;
+      gap: 15px;
+      background: #ffffff;
+      padding: 20px 30px;
+      border-radius: 12px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+      margin-bottom: 20px;
+    }
+
+    .fraction-box {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+    }
+
+    .input-wrapper {
+      position: relative;
+      margin: 5px 0;
+    }
+
+    .fraction-label {
+      font-size: 11px;
+      font-weight: bold;
+      color: #555;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 2px;
+      display: block;
+    }
+
+    input { padding:8px; font-size:18px; width:80px; text-align:center; border: 2px solid #cbd5e1; border-radius: 6px; font-weight: bold; }
+    input:focus { border-color: #1976d2; outline: none; }
+    
+    .fraction-bar-line {
+      width: 100px;
+      height: 4px;
+      background-color: #333;
+      border-radius: 2px;
+      margin: 4px 0;
+    }
+
+    .equals-sign {
+      font-size: 28px;
+      font-weight: bold;
+      color: #64748b;
+    }
+
+    .decimal-box {
+      font-size: 24px;
+      font-weight: bold;
+      color: #dc2626;
+      background: #fef2f2;
+      padding: 12px 20px;
+      border-radius: 8px;
+      border: 2px solid #fee2e2;
+      min-width: 90px;
+    }
+
+    .btn { padding:12px 24px; background:#4caf50; color:#fff; border:none; border-radius:6px; cursor:pointer; font-size:16px; font-weight: bold; margin-left: 10px; vertical-align: middle;}
+    .btn:hover { background: #43a047; }
+    
+    .nav { margin-top: 15px; }
+    .nav button { padding:10px 16px; margin:0 6px; background:#1976d2; color:#fff; border:none; border-radius:6px; font-size:15px; cursor:pointer; }
+    .nav button:hover { background: #1565c0; }
+    
+    section { display:none; background:#fff; padding:20px; max-width:640px; margin:20px auto; border-radius:10px; box-shadow:0 0 10px rgba(0,0,0,.1); }
+    section.active { display:block; }
+    canvas { margin-top:20px; }
+  </style>
+</head>
+<body>
+
+  <h1>📏 Fraction Visualiser</h1>
+  <p>Modify the numerator or denominator, then click Show:</p>
+
+  <div class="fraction-input-container">
+    <div class="fraction-box">
+      <div class="input-wrapper">
+        <span class="fraction-label">Numerator (Parts)</span>
+        <input id="numeratorInput" type="number" value="7" min="0">
+      </div>
+      <div class="fraction-bar-line"></div>
+      <div class="input-wrapper">
+        <span class="fraction-label">Denominator (Total)</span>
+        <input id="denominatorInput" type="number" value="5" min="1">
+      </div>
+    </div>
+    
+    <div class="equals-sign">=</div>
+    
+    <div class="decimal-box" id="decimalOutput">1.40</div>
+    
+    <button class="btn" onclick="updateVisual()">Show</button>
+  </div>
+
+  <div class="nav">
+    <button onclick="show('pie')">🥧 Pie Chart</button>
+    <button onclick="show('line')">📏 Number Line</button>
+  </div>
+
+  <section id="pie" class="active">
+    <h2>Pie Chart</h2>
+    <div id="pieArea"></div>
+  </section>
+
+  <section id="line">
+    <h2>Number Line</h2>
+    <canvas id="lineCanvas" width="640" height="160"></canvas>
+  </section>
+
+<script>
+function show(tab){ document.querySelectorAll('section').forEach(s=>s.classList.remove('active')); document.getElementById(tab).classList.add('active'); }
+
+function updateVisual(){
+  let num = parseInt(document.getElementById('numeratorInput').value);
+  let den = parseInt(document.getElementById('denominatorInput').value);
+  
+  if (isNaN(num) || isNaN(den) || den === 0) return;
+
+  // Calculate and update the live linked decimal converter
+  let decimalVal = (num / den).toFixed(2);
+  document.getElementById('decimalOutput').textContent = decimalVal;
+
+  /* PIE */
+  const pieArea = document.getElementById('pieArea');
+  pieArea.innerHTML = ''; // clear previous charts
+
+  const totalPies = Math.floor(num / den) + (num % den > 0 ? 1 : 0);
+  const piesContainer = document.createElement('div');
+  piesContainer.style.display = 'flex';
+  piesContainer.style.justifyContent = 'center';
+  piesContainer.style.flexWrap = 'wrap';
+  piesContainer.style.gap = '20px';
+
+  for (let p = 0; p < totalPies; p++) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 180;
+    canvas.height = 180;
+    piesContainer.appendChild(canvas);
+    const ctx = canvas.getContext('2d');
+    let fillParts = den;
+    if (p === totalPies - 1 && num % den !== 0) {
+      fillParts = num % den;
+    }
+    const slices = Array(den).fill(1);
+    const colors = slices.map((_, i) => i < fillParts ? '#4caf50' : '#f44336');
+    if (fillParts === den) colors.fill('#4caf50');
+    new Chart(ctx, {
+      type: 'pie',
+      data: {
+        labels: slices.map((_, i) => i + 1),
+        datasets: [{
+          data: slices,
+          backgroundColor: colors,
+          borderColor: '#fff',
+          borderWidth: 2
+        }]
+      },
+      options: {
+        responsive: false,
+        plugins: {
+          legend: { display: false }
+        }
+      }
+    });
+  }
+  pieArea.appendChild(piesContainer);
+
+
+  /* LINE */
+  const canvas=document.getElementById('lineCanvas');
+  const ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  const padding=50;
+  const baseY=80;
+  const units=Math.ceil(num/den);
+  const startX=padding;
+  const endX=canvas.width-padding;
+  const unitW=(endX-startX)/units;
+
+  // main line
+  ctx.strokeStyle='#000'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(startX,baseY); ctx.lineTo(endX,baseY); ctx.stroke();
+
+  ctx.textAlign='center'; ctx.font='14px Arial';
+  const tickH=12;
+
+  for(let u=0;u<=units;u++){
+    const x=startX+u*unitW;
+    ctx.beginPath(); ctx.moveTo(x,baseY-tickH/2); ctx.lineTo(x,baseY+tickH/2); ctx.stroke();
+    ctx.fillText(u,x,baseY+tickH+14); // integer labels (0,1,2…)
+    if(u<units){
+      // inner ticks
+      for(let d=1; d<den; d++){
+        const ix=x+d*(unitW/den);
+        ctx.beginPath(); ctx.moveTo(ix,baseY-4); ctx.lineTo(ix,baseY+4); ctx.stroke();
+      }
+    }
+  }
+
+  // point
+  const pointX=startX + (num/den)*unitW;
+  ctx.fillStyle='#d32f2f';
+  ctx.beginPath(); ctx.arc(pointX,baseY,6,0,Math.PI*2); ctx.fill();
+}
+
+// Draw initial setup on page load
+updateVisual();
+</script>
+</body>
+</html>
